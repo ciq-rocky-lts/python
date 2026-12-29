@@ -1,0 +1,22 @@
+Issue #27369: Don't test error message detail that changed in Expat 2.2.0
+
+Test-only change. Backported from the upstream 2.7 branch (Misc/NEWS dropped):
+https://github.com/python/cpython/commit/65e0d8ca651b3735c6fbb5d91190138d0a87d373
+
+diff --git a/Lib/test/test_pyexpat.py b/Lib/test/test_pyexpat.py
+--- a/Lib/test/test_pyexpat.py
++++ b/Lib/test/test_pyexpat.py
+@@ -582,11 +582,9 @@ class MalformedInputText(unittest.TestCase):
+     def test2(self):
+         xml = "<?xml version\xc2\x85='1.0'?>\r\n"
+         parser = expat.ParserCreate()
+-        try:
++        err_pattern = r'XML declaration not well-formed: line 1, column \d+'
++        with self.assertRaisesRegexp(expat.ExpatError, err_pattern):
+             parser.Parse(xml, True)
+-            self.fail()
+-        except expat.ExpatError as e:
+-            self.assertEqual(str(e), 'XML declaration not well-formed: line 1, column 14')
+
+ class ForeignDTDTests(unittest.TestCase):
+     """

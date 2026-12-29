@@ -118,7 +118,7 @@ Summary: An interpreted, interactive, object-oriented programming language
 Name: %{python}
 # Remember to also rebase python-docs when changing this:
 Version: 2.7.5
-Release: 94.1%{?dist}.2
+Release: 94.3%{?dist}.2
 License: Python
 Group: Development/Languages
 Requires: %{python}-libs%{?_isa} = %{version}-%{release}
@@ -1346,6 +1346,14 @@ Patch351: 00351-cve-2019-20907-fix-infinite-loop-in-tarfile.patch
 # - https://bugs.python.org/issue39603
 Patch354: 00354-cve-2020-26116-http-request-method-crlf-injection-in-httplib.patch
 
+# 00355 #
+# CVE-2020-27619: the CJK codec mapping tests call eval() on content
+# retrieved via HTTP
+#
+# Adapted from the RHEL 8 python2 patch (2.7.18-6)
+# Upstream: https://bugs.python.org/issue41944
+Patch355: 00355-CVE-2020-27619.patch
+
 # 00357 #
 # Security fix for CVE-2021-3177
 # Stack-based buffer overflow in PyCArg_repr in _ctypes/callproc.c
@@ -1393,6 +1401,13 @@ Patch378: 00378-support-expat-2-4-5.patch
 # https://github.com/python/cpython/commit/49d65958e13db03b9a4240d8bdaff1a4be69a1d7
 Patch380: 00380-update-test-certs.patch
 
+# 00394 #
+# CVE-2022-45061: CPU denial of service via inefficient IDNA decoder
+#
+# From the RHEL 8 python2 package (2.7.18-13)
+# Upstream: https://github.com/python/cpython/issues/98433
+Patch394: 00394-cve-2022-45061-cpu-denial-of-service-via-inefficient-idna-decoder.patch
+
 # 00399 #
 # gh-102153: Start stripping C0 control and space chars in `urlsplit` (GH-102508) (#104575)
 #
@@ -1421,6 +1436,13 @@ Patch404: 00404-cve-2023-40217.patch
 # Backported from upstream commit c3c9db89273f (Python 2.7.14rc1)
 Patch405: 00405-CVE-2017-1000158.patch
 
+# 00406 #
+# CVE-2022-48565: reject XML entity declarations in plist files
+#
+# From the RHEL 8 python2 package (2.7.18-16)
+# Upstream: https://bugs.python.org/issue42051
+Patch406: 00406-cve-2022-48565.patch
+
 # (New patches go here ^^^)
 #
 # When adding new patches to "python" and "python3" in Fedora 17 onwards,
@@ -1447,6 +1469,28 @@ Patch405: 00405-CVE-2017-1000158.patch
 Patch5000: 05000-autotool-intermediates.patch
 Patch5001: python-2.7.5-CVE-2024-6232.patch
 Patch5002: python-2.7.5-CVE-2022-48560.patch
+# Backported from upstream: https://github.com/python/cpython/issues/142145
+Patch5003: python-2.7.5-CVE-2025-12084.patch
+# Backported from upstream: https://github.com/python/cpython/issues/143921
+Patch5004: python-2.7.5-CVE-2025-15366.patch
+# Backported from upstream: https://github.com/python/cpython/issues/143923
+Patch5005: python-2.7.5-CVE-2025-15367.patch
+# Backported from upstream: https://github.com/python/cpython/issues/143930
+Patch5006: python-2.7.5-CVE-2026-4519.patch
+# Backported from upstream: https://github.com/python/cpython/issues/148169
+# Must be applied after the CVE-2026-4519 fix
+Patch5007: python-2.7.5-CVE-2026-4786.patch
+# Backported from upstream: https://github.com/python/cpython/issues/153030
+Patch5008: python-2.7.5-CVE-2026-15308.patch
+# Test-only: accept the error column reported by expat 2.2.0 and later
+# Backported from upstream: https://bugs.python.org/issue27369
+Patch5009: python-2.7.5-test_pyexpat-expat-2.2.0.patch
+# Limit int<->str conversions to 4300 digits by default; see
+# PYTHONINTMAXSTRDIGITS and sys.set_int_max_str_digits()
+# Based on the ActiveState Python 2.7 backport:
+# https://github.com/ActiveState/cpython/pull/18
+# Upstream: https://github.com/python/cpython/issues/95778
+Patch5010: python-2.7.5-CVE-2020-10735.patch
 
 # ======================================================
 # Additional metadata, and subpackages
@@ -1871,13 +1915,16 @@ mv Modules/cryptmodule.c Modules/_cryptmodule.c
 %patch332 -p1
 %patch344 -p1
 %patch354 -p1
+%patch355 -p1
 %patch357 -p1
 %patch377 -p1
 %patch378 -p1
 %patch380 -p1
+%patch394 -p1
 %patch399 -p1
 %patch404 -p1
 %patch405 -p1
+%patch406 -p1
 
 
 # Patch 351 adds binary file for testing. We need to apply it using Git.
@@ -1892,6 +1939,14 @@ find -name "*~" |xargs rm -f
 %patch5000 -p0 -b .autotool-intermediates
 %patch5001 -p1
 %patch5002 -p1
+%patch5003 -p1
+%patch5004 -p1
+%patch5005 -p1
+%patch5006 -p1
+%patch5007 -p1
+%patch5008 -p1
+%patch5009 -p1
+%patch5010 -p1
 %endif
 
 
@@ -2759,6 +2814,22 @@ rm -fr %{buildroot}
 # ======================================================
 
 %changelog
+* Tue Dec 29 2026 Jeff Uphoff <juphoff@ciq.com> - 2.7.5-94.3.2
+- Fix CVE-2020-10735: quadratic time int<->str conversions, now limited to
+  4300 digits by default (PYTHONINTMAXSTRDIGITS, sys.set_int_max_str_digits)
+
+* Tue Dec 29 2026 Jeff Uphoff <juphoff@ciq.com> - 2.7.5-94.2.2
+- Fix CVE-2020-27619: eval() on downloaded content in the CJK codec tests
+- Fix CVE-2022-45061: quadratic time IDNA decoding
+- Fix CVE-2022-48565: XML entity declarations accepted in plist files
+- Fix CVE-2025-12084: quadratic node ID cache clearing in xml.dom.minidom
+- Fix CVE-2025-15366: command injection via NUL, CR and LF in imaplib
+- Fix CVE-2025-15367: command injection via control characters in poplib
+- Fix CVE-2026-4519: option injection via leading dashes in webbrowser URLs
+- Fix CVE-2026-4786: %%action bypass of the webbrowser leading dash check
+- Fix CVE-2026-15308: quadratic incremental parsing in HTMLParser
+- Fix test_pyexpat with expat 2.2.0 and later
+
 * Wed Feb 25 2026 Andrew Jorgensen <ajorgens@ciq.com> - 2.7.5-94.1.2
 - Fix CVE-2022-48560: use-after-free in heapq with custom comparison operators
 
